@@ -27,6 +27,12 @@ jobs:
             git checkout --orphan data
             git rm -rf . -q
           fi
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-daikin-requests
+          restore-keys: |
+            ${{ runner.os }}-pip-daikin-
 
       - run: pip install requests
 
