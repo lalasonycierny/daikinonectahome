@@ -3,43 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>Daikin teploty</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-  body{font-family:system-ui,sans-serif;max-width:960px;margin:0 auto;padding:16px}
-  .cards{display:flex;gap:12px;flex-wrap:wrap}
-  .card{border:1px solid #8884;border-radius:8px;padding:12px 16px;min-width:200px}
-  .big{font-size:2rem;font-weight:600}
-  button{padding:6px 14px;margin-right:6px;cursor:pointer}
-  button.on{font-weight:700;outline:2px solid #4a90d9}
-  table{border-collapse:collapse;margin-top:16px;width:100%}
-  td,th{border-bottom:1px solid #8884;padding:6px;text-align:left}
+  :root{
+    --bg:#0b1220; --bg2:#101a2e; --card:#16233c; --card2:#1b2b47;
+    --text:#eef4ff; --muted:#9db0cc; --line:#ffffff1f;
+    --accent:#38bdf8; --accent2:#f59e0b; --good:#34d399; --bad:#f87171;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, #1d4ed866, transparent 60%),
+      radial-gradient(700px 420px at -10% 10%, #0ea5e955, transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg));
+  }
+  main{max-width:1024px;margin:0 auto;padding:28px 18px 40px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:6px}
+  h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:0;letter-spacing:-.02em}
+  #msg{color:var(--muted);margin:4px 0 20px;font-size:.95rem}
+  #msg.error{color:var(--bad)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:22px}
+  .card{
+    background:linear-gradient(160deg,var(--card2),var(--card));
+    border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px; box-shadow:0 10px 28px #00000055;
+  }
+  .card .name{color:var(--muted);font-size:.9rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+  .card .big{font-size:2.6rem;font-weight:700;line-height:1.1;margin:6px 0 2px}
+  .card .big small{font-size:1.2rem;color:var(--muted);font-weight:600}
+  .card .row{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:.92rem;padding-top:6px}
+  .card .row b{color:var(--text);font-weight:600}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600;
+    background:#38bdf826;color:var(--accent);border:1px solid #38bdf855}
+  .badge.off{background:#f8717122;color:var(--bad);border-color:#f8717155}
+  .card time{display:block;margin-top:10px;color:var(--muted);font-size:.8rem}
+  .panel{background:#0f1a2ecc;border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;box-shadow:0 10px 28px #00000055}
+  .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+  .toolbar h2{font-size:1.05rem;margin:0 auto 0 0}
+  button{appearance:none;border:1px solid var(--line);background:#ffffff10;color:var(--muted);
+    padding:7px 16px;border-radius:999px;cursor:pointer;font:inherit;font-size:.92rem}
+  button:hover{color:var(--text)}
+  button.on{background:var(--accent);border-color:var(--accent);color:#06283d;font-weight:700}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:.88rem;margin:6px 0 2px}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .swatch{width:22px;height:0;border-top:3px solid;border-radius:2px}
+  .swatch.dash{border-top-style:dashed}
+  svg.chart{width:100%;height:auto;display:block}
+  svg.chart text{fill:var(--muted);font-size:11px}
+  svg.chart .grid{stroke:#ffffff14;stroke-width:1}
+  svg.chart .axis{stroke:#ffffff33;stroke-width:1}
+  table{border-collapse:collapse;width:100%;margin-top:16px;font-size:.94rem}
+  th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:600}
+  .empty{color:var(--muted);padding:24px 0;text-align:center}
+  @media (max-width:560px){
+    main{padding:20px 12px 32px}
+    .card .big{font-size:2.2rem}
+    th,td{padding:7px 4px}
+  }
 </style>
 </head>
 <body>
-<h1>Klimatizácie Daikin</h1>
-<p id="msg">Načítavam dáta…</p>
-<div id="cards" class="cards"></div>
-<p>
-  <button data-r="day" class="on">Deň</button>
-  <button data-r="week">Týždeň</button>
-  <button data-r="year">Rok</button>
-</p>
-<canvas id="chart" height="110"></canvas>
-<table id="stats"></table>
+<main>
+  <header><h1>Klimatizácie Daikin</h1></header>
+  <p id="msg">Načítavam dáta…</p>
+  <section id="cards" class="cards" aria-label="Aktuálne teploty"></section>
+
+  <section class="panel" aria-label="Graf teplôt">
+    <div class="toolbar">
+      <h2>Priebeh teploty</h2>
+      <button data-r="day" class="on">Deň</button>
+      <button data-r="week">Týždeň</button>
+      <button data-r="year">Rok</button>
+    </div>
+    <div id="legend" class="legend"></div>
+    <div id="chart"></div>
+    <table id="stats"></table>
+  </section>
+</main>
 
 <script>
+"use strict";
 var DATA_URL = "https://raw.githubusercontent.com/lalasonycierny/daikinonectahome/data/history.csv";
-var rows = [], chart = null, range = "day";
+var rows = [], range = "day";
 var msg = document.getElementById("msg");
+var COLORS = ["#38bdf8", "#34d399", "#f472b6", "#a78bfa", "#facc15", "#fb923c"];
+var OUT_COLOR = "#f59e0b";
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function fmt(v){ return v === null || v === undefined || isNaN(v) ? "–" : (+v).toFixed(1).replace(".", ","); }
+
+/* Minimal CSV parser (handles quoted fields). Columns:
+   time, device_id, name, room_temp, outdoor_temp, setpoint, mode, power */
+function parseCsv(txt){
+  var out = [], row = [], field = "", quoted = false, i, c;
+  for (i = 0; i < txt.length; i++){
+    c = txt[i];
+    if (quoted){
+      if (c === '"'){ if (txt[i+1] === '"'){ field += '"'; i++; } else quoted = false; }
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ","){ row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r"){
+      if (c === "\r" && txt[i+1] === "\n") i++;
+      row.push(field); field = "";
+      if (row.length > 1 || row[0] !== "") out.push(row);
+      row = [];
+    } else field += c;
+  }
+  if (field !== "" || row.length){ row.push(field); out.push(row); }
+  return out;
+}
 
 function parse(txt){
-  return txt.trim().split(/\r?\n/).slice(1).map(function(l){
-    var c = l.split(",");
-    return {t:new Date(c[0]), name:c[2],
-      room:c[3]===""?null:+c[3], out:c[4]===""?null:+c[4],
-      set:c[5]===""?null:+c[5], mode:c[6], power:c[7]};
-  });
+  return parseCsv(txt.trim()).slice(1).map(function(c){
+    function num(v){ return v === "" || v === undefined ? null : +v; }
+    return { t:new Date(c[0]), name:c[2] || "?", room:num(c[3]), out:num(c[4]),
+             set:num(c[5]), mode:c[6] || "", power:c[7] || "" };
+  }).filter(function(r){ return !isNaN(r.t); })
+    .sort(function(a,b){ return a.t - b.t; });
 }
 
 function bucketKey(d, r){
@@ -48,89 +140,158 @@ function bucketKey(d, r){
   if (r === "year") x.setHours(0,0,0,0);
   return +x;
 }
-
-function avg(a){ return a.reduce(function(s,v){return s+v;},0)/a.length; }
+function avg(a){ return a.reduce(function(s,v){ return s+v; },0) / a.length; }
 
 function group(list, getVal){
   var m = new Map();
   list.forEach(function(r){
-    var k = range==="day" ? +r.t : bucketKey(r.t, range);
-    if(!m.has(k)) m.set(k,[]);
-    m.get(k).push(getVal(r));
+    var v = getVal(r);
+    if (v === null || isNaN(v)) return;
+    var k = range === "day" ? +r.t : bucketKey(r.t, range);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(v);
   });
-  return Array.from(m).map(function(e){ return {x:e[0], y:avg(e[1])}; });
+  return Array.from(m.entries())
+    .map(function(e){ return { x:e[0], y:avg(e[1]) }; })
+    .sort(function(a,b){ return a.x - b.x; });
+}
+
+function series(){
+  var now = Date.now();
+  var span = { day:1, week:7, year:365 }[range] * 86400000;
+  var sel = rows.filter(function(r){ return now - r.t <= span; });
+  var names = Array.from(new Set(rows.map(function(r){ return r.name; })));
+  var out = [], stats = [];
+  names.forEach(function(n, i){
+    var rs = sel.filter(function(r){ return r.name === n && r.room !== null; });
+    if (!rs.length) return;
+    out.push({ label:n, color:COLORS[i % COLORS.length], dash:false,
+               data:group(rs, function(r){ return r.room; }) });
+    var v = rs.map(function(r){ return r.room; });
+    stats.push([n, Math.min.apply(null,v), Math.max.apply(null,v), avg(v)]);
+  });
+  var outs = sel.filter(function(r){ return r.out !== null; });
+  if (outs.length){
+    out.push({ label:"Vonku", color:OUT_COLOR, dash:true,
+               data:group(outs, function(r){ return r.out; }) });
+  }
+  return { series:out, stats:stats };
+}
+
+function tickLabel(ts){
+  var d = new Date(ts);
+  if (range === "year") return d.toLocaleDateString("sk-SK", { day:"numeric", month:"numeric" });
+  if (range === "week") return d.toLocaleString("sk-SK", { weekday:"short", hour:"2-digit", minute:"2-digit" });
+  return d.toLocaleTimeString("sk-SK", { hour:"2-digit", minute:"2-digit" });
+}
+
+function renderChart(data){
+  var box = document.getElementById("chart");
+  var legend = document.getElementById("legend");
+  var pts = [];
+  data.forEach(function(s){ pts = pts.concat(s.data); });
+  if (!pts.length){
+    legend.innerHTML = "";
+    box.innerHTML = '<p class="empty">V zvolenom období nie sú žiadne dáta.</p>';
+    return;
+  }
+  legend.innerHTML = data.map(function(s){
+    return '<span><i class="swatch' + (s.dash ? " dash" : "") +
+      '" style="border-top-color:' + s.color + '"></i>' + esc(s.label) + "</span>";
+  }).join("");
+
+  var W = 960, H = 360, L = 52, R = 16, T = 14, B = 38;
+  var xs = pts.map(function(p){ return p.x; }), ys = pts.map(function(p){ return p.y; });
+  var x0 = Math.min.apply(null,xs), x1 = Math.max.apply(null,xs);
+  if (x0 === x1){ x0 -= 1800000; x1 += 1800000; }
+  var y0 = Math.floor(Math.min.apply(null,ys) - 1), y1 = Math.ceil(Math.max.apply(null,ys) + 1);
+  if (y1 - y0 < 4){ y1 += 2; y0 -= 2; }
+  function X(x){ return L + (x - x0) / (x1 - x0) * (W - L - R); }
+  function Y(y){ return T + (y1 - y) / (y1 - y0) * (H - T - B); }
+
+  var svg = ['<svg class="chart" viewBox="0 0 ' + W + " " + H +
+    '" role="img" aria-label="Graf vnútornej a vonkajšej teploty">'];
+  var i, v, x, y;
+  for (i = 0; i <= 4; i++){
+    v = y0 + (y1 - y0) * i / 4; y = Y(v);
+    svg.push('<line class="grid" x1="' + L + '" x2="' + (W-R) + '" y1="' + y + '" y2="' + y + '"/>');
+    svg.push('<text x="' + (L-8) + '" y="' + (y+4) + '" text-anchor="end">' + fmt(v) + " °C</text>");
+  }
+  for (i = 0; i <= 4; i++){
+    v = x0 + (x1 - x0) * i / 4; x = X(v);
+    var anchor = i === 0 ? "start" : (i === 4 ? "end" : "middle");
+    svg.push('<text x="' + x + '" y="' + (H-14) + '" text-anchor="' + anchor + '">' +
+      esc(tickLabel(v)) + "</text>");
+  }
+  svg.push('<line class="axis" x1="' + L + '" x2="' + L + '" y1="' + T + '" y2="' + (H-B) + '"/>');
+  svg.push('<line class="axis" x1="' + L + '" x2="' + (W-R) + '" y1="' + (H-B) + '" y2="' + (H-B) + '"/>');
+
+  data.forEach(function(s){
+    if (s.data.length > 1){
+      var d = s.data.map(function(p, j){
+        return (j ? "L" : "M") + X(p.x).toFixed(1) + " " + Y(p.y).toFixed(1);
+      }).join(" ");
+      svg.push('<path d="' + d + '" fill="none" stroke="' + s.color +
+        '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"' +
+        (s.dash ? ' stroke-dasharray="7 5"' : "") + "/>");
+    }
+    s.data.forEach(function(p){
+      svg.push('<circle cx="' + X(p.x).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) +
+        '" r="3" fill="' + s.color + '"><title>' + esc(s.label) + ": " + fmt(p.y) +
+        " °C · " + esc(new Date(p.x).toLocaleString("sk-SK")) + "</title></circle>");
+    });
+  });
+  svg.push("</svg>");
+  box.innerHTML = svg.join("");
 }
 
 function render(){
-  var now = new Date();
-  var span = {day:1, week:7, year:365}[range] * 86400000;
-  var sel = rows.filter(function(r){ return now - r.t <= span && r.room !== null; });
-  var names = Array.from(new Set(rows.map(function(r){return r.name;})));
-  var datasets = [], stats = [];
-
-  names.forEach(function(n){
-    var rs = sel.filter(function(r){return r.name===n;});
-    if (!rs.length) return;
-    datasets.push({label:n, data:group(rs, function(r){return r.room;}), tension:.25, pointRadius:3});
-    var v = rs.map(function(r){return r.room;});
-    stats.push([n, Math.min.apply(null,v), Math.max.apply(null,v), avg(v)]);
-  });
-
-  var outs = sel.filter(function(r){return r.out !== null;});
-  if (outs.length){
-    datasets.push({label:"Vonku", borderDash:[5,4], pointRadius:3,
-      data:group(outs, function(r){return r.out;})});
-  }
-
+  var r = series();
+  renderChart(r.series);
   document.getElementById("stats").innerHTML =
     "<tr><th>Zariadenie</th><th>Min</th><th>Max</th><th>Priemer</th></tr>" +
-    stats.map(function(s){
-      return "<tr><td>"+s[0]+"</td><td>"+s[1].toFixed(1)+"</td><td>"+s[2].toFixed(1)+"</td><td>"+s[3].toFixed(1)+"</td></tr>";
+    r.stats.map(function(s){
+      return "<tr><td>" + esc(s[0]) + "</td><td>" + fmt(s[1]) + " °C</td><td>" +
+        fmt(s[2]) + " °C</td><td>" + fmt(s[3]) + " °C</td></tr>";
     }).join("");
-
-  if (typeof Chart === "undefined"){ msg.textContent = "Chart.js sa nenacital (graf nie je dostupny)."; return; }
-  if (chart) chart.destroy();
-  chart = new Chart(document.getElementById("chart"), {
-    type:"line", data:{datasets:datasets},
-    options:{parsing:false, scales:{
-      x:{type:"linear", ticks:{callback:function(v){
-        var d = new Date(v);
-        return range==="year" ? d.toLocaleDateString("sk-SK")
-          : d.toLocaleString("sk-SK",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
-      }}},
-      y:{title:{display:true,text:"°C"}}}}
-  });
 }
 
 function cards(){
   var last = new Map();
   rows.forEach(function(r){ last.set(r.name, r); });
   document.getElementById("cards").innerHTML = Array.from(last.values()).map(function(r){
-    return '<div class="card"><div>'+r.name+'</div>'+
-      '<div class="big">'+(r.room===null?"–":r.room)+' °C</div>'+
-      '<div>Vonku: '+(r.out===null?"–":r.out)+' °C</div>'+
-      '<div>Nastavené: '+(r.set===null?"–":r.set)+' °C · '+(r.mode||"")+' · '+(r.power||"")+'</div>'+
-      '<small>'+r.t.toLocaleString("sk-SK")+'</small></div>';
+    var off = /off/i.test(r.power);
+    var state = [r.mode, r.power].filter(Boolean).join(" · ");
+    return '<article class="card">' +
+      '<div class="name">' + esc(r.name) + "</div>" +
+      '<div class="big">' + fmt(r.room) + " <small>°C</small></div>" +
+      '<div class="row"><span>Vonku</span><b>' + fmt(r.out) + " °C</b></div>" +
+      '<div class="row"><span>Nastavené</span><b>' + fmt(r.set) + " °C</b></div>" +
+      (state ? '<div class="row"><span>Režim</span><span class="badge' +
+        (off ? " off" : "") + '">' + esc(state) + "</span></div>" : "") +
+      "<time>" + esc(r.t.toLocaleString("sk-SK")) + "</time></article>";
   }).join("");
 }
 
-document.querySelectorAll("button").forEach(function(b){
+document.querySelectorAll("button[data-r]").forEach(function(b){
   b.onclick = function(){
-    document.querySelectorAll("button").forEach(function(x){x.classList.remove("on");});
+    document.querySelectorAll("button[data-r]").forEach(function(x){ x.classList.remove("on"); });
     b.classList.add("on"); range = b.dataset.r;
-    try { render(); } catch(e){ msg.textContent = "Chyba: " + e; }
+    try { render(); } catch(e){ msg.textContent = "Chyba: " + e; msg.className = "error"; }
   };
 });
 
 fetch(DATA_URL + "?_=" + Date.now())
-  .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+  .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
   .then(function(t){
     rows = parse(t);
-    msg.textContent = "Načítaných záznamov: " + rows.length;
+    var last = rows.length ? rows[rows.length-1].t : null;
+    msg.textContent = "Načítaných záznamov: " + rows.length +
+      (last ? " · posledný " + last.toLocaleString("sk-SK") : "");
     cards();
     render();
   })
-  .catch(function(e){ msg.textContent = "Chyba: " + e; });
+  .catch(function(e){ msg.textContent = "Chyba: " + e; msg.className = "error"; });
 </script>
 </body>
 </html>
